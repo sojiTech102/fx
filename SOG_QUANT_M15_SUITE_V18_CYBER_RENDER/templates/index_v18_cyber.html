@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOG Quant Terminal — V18 CYBER M15 Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #040812;
+      --panel: rgba(9, 18, 36, 0.86);
+      --panel-border: rgba(0, 245, 212, 0.30);
+      --cyber: #00f5d4;
+      --neon: #38bdf8;
+      --amber: #f59e0b;
+      --text: #e6f1ff;
+      --muted: #8fa3bf;
+      --sidebar-w: 268px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background:
+        linear-gradient(rgba(0,245,212,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px),
+        var(--bg);
+      background-size: 38px 38px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Collapsible Sidebar */
+    .sidebar {
+      width: var(--sidebar-w); min-height: 100vh;
+      background: rgba(6, 13, 27, 0.96); border-right: 1px solid var(--panel-border);
+      padding: 18px 14px; position: fixed; left: 0; top: 0; bottom: 0; z-index: 80;
+      transition: width 0.25s ease, transform 0.25s ease;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .sidebar.collapsed { width: 76px; }
+    .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sidebar-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+    .sidebar.collapsed .brand-text, .sidebar.collapsed .nav-label { display: none; }
+    .collapse-btn { background: rgba(0,245,212,0.12); border: 1px solid rgba(0,245,212,0.4); color: var(--cyber); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+    .nav-link { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; color: var(--text); text-decoration: none; font-size: 0.92rem; }
+    .nav-link:hover, .nav-link.active { background: rgba(0,245,212,0.12); color: var(--cyber); }
+
+    .main-wrap { flex: 1; margin-left: var(--sidebar-w); transition: margin-left 0.25s ease; padding: 20px 24px 52px; max-width: 100%; }
+    body.sidebar-collapsed .main-wrap { margin-left: 76px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 20px; border-radius: 16px; background: var(--panel); border: 1px solid var(--panel-border);
+      position: sticky; top: 10px; z-index: 50; backdrop-filter: blur(14px);
+    }
+    .badge-mt5 { padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; border: 1px solid rgba(0,245,212,0.45); color: var(--cyber); background: rgba(0,245,212,0.12); }
+    .btn { border: 1px solid rgba(0,245,212,0.45); background: rgba(0,245,212,0.12); color: #fff; padding: 9px 14px; border-radius: 11px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-primary { background: linear-gradient(135deg, var(--cyber), var(--neon)); border: none; color: #03101a; }
+
+    /* Hero Image Slider Container (8s auto-advance) */
+    .hero-slider { position: relative; margin-top: 18px; border-radius: 22px; overflow: hidden; height: 300px; border: 1px solid var(--panel-border); }
+    .slide { position: absolute; inset: 0; opacity: 0; transform: scale(1.03); transition: opacity 0.9s ease, transform 1.2s ease; background-size: cover; background-position: center; }
+    .slide.active { opacity: 1; transform: scale(1); }
+    .slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(4,8,18,0.94) 0%, rgba(4,8,18,0.65) 58%, rgba(4,8,18,0.22) 100%); }
+    .slide-content { position: relative; z-index: 2; max-width: 720px; padding: 36px; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 5px 13px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: rgba(0,245,212,0.14); color: var(--cyber); border: 1px solid rgba(0,245,212,0.45); }
+    .slider-dots { position: absolute; bottom: 14px; right: 22px; z-index: 3; display: flex; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.35); border: none; cursor: pointer; }
+    .dot.active { width: 26px; border-radius: 999px; background: var(--cyber); }
+
+    .toast-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 120; display: flex; flex-direction: column; gap: 10px; max-width: 390px; }
+    .toast { background: rgba(6, 15, 30, 0.96); border: 1px solid var(--cyber); border-left: 4px solid var(--cyber); border-radius: 14px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.65); }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 16px; margin-top: 18px; }
+    .card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 18px; backdrop-filter: blur(12px); }
+    .kpi-label { color: var(--muted); font-size: 0.84rem; display: flex; justify-content: space-between; }
+    .kpi-val { font-size: 1.95rem; font-weight: 700; margin-top: 8px; color: var(--cyber); }
+    .kpi-sub { font-size: 0.82rem; color: #34d399; margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 18px; margin-top: 18px; }
+    .section-title { font-size: 1.08rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+    .notif-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 12px; }
+    .notif-card { background: rgba(2, 10, 24, 0.82); border: 1px solid rgba(0,245,212,0.3); border-radius: 14px; padding: 13px; }
+    .tick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .tick-card { background: rgba(2, 10, 24, 0.78); border: 1px solid rgba(56,189,248,0.28); border-radius: 12px; padding: 10px 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.84rem; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.14); }
+    th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    .win { color: #34d399; font-weight: 700; }
+    .loss { color: #fb7185; font-weight: 700; }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.mobile-open { transform: translateX(0); width: 268px; }
+      .main-wrap { margin-left: 0; }
+      body.sidebar-collapsed .main-wrap { margin-left: 0; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-brand">
+        <i class="fa-solid fa-shield-virus" style="color:var(--cyber);"></i>
+        <span class="brand-text">SOG QUANT</span>
+      </div>
+      <button class="collapse-btn" title="Toggle Sidebar" onclick="toggleSidebar()">
+        <i class="fa-solid fa-angles-left" id="collapseIcon"></i>
+      </button>
+    </div>
+    <nav style="display:flex;flex-direction:column;gap:6px;">
+      <a class="nav-link active" href="#kpis"><i class="fa-solid fa-gauge-high"></i><span class="nav-label">Overview</span></a>
+      <a class="nav-link" href="#mt5"><i class="fa-solid fa-plug"></i><span class="nav-label">MT5 Live Feed</span></a>
+      <a class="nav-link" href="#signals"><i class="fa-solid fa-bell"></i><span class="nav-label">Signal Alerts</span></a>
+      <a class="nav-link" href="#charts"><i class="fa-solid fa-chart-line"></i><span class="nav-label">29-Pair Backtest</span></a>
+      <a class="nav-link" href="#ledger"><i class="fa-solid fa-table-list"></i><span class="nav-label">TP1/TP2/TP3 Ledger</span></a>
+    </nav>
+    <div class="nav-label" style="margin-top:auto;font-size:0.78rem;color:var(--muted);border-top:1px solid rgba(148,163,184,0.16);padding-top:12px;">
+      <div>Basket: 29 FX & Gold Pairs</div>
+      <div>Refresh: Every 20s</div>
+      <div>Slider: Every 8s</div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn" style="padding:8px 11px;" onclick="toggleMobileSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <b>SOG Quant Terminal — V18 CYBER</b>
+        <span class="badge-mt5 mono" id="mt5Badge">MT5 CHECKING</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span class="mono" style="font-size:0.8rem;color:var(--muted);" id="refreshCountdown">Next refresh: 20s</span>
+        <button class="btn" onclick="enableBrowserNotifications()"><i class="fa-solid fa-tower-broadcast"></i> Alerts</button>
+        <button class="btn btn-primary" onclick="runBacktest()"><i class="fa-solid fa-rotate"></i> Sync Now</button>
+      </div>
+    </header>
+
+    <section class="hero-slider">
+      <div class="slide active" style="background-image:url('https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1600&q=80');">
+        <div class="slide-content">
+          <div class="pill"><i class="fa-solid fa-crown"></i> SOG Quant Terminal • V18 CYBER</div>
+          <h1>29-Pair M15 Multi-TP Quant Engine</h1>
+          <p>Built on the V9 ORB + EMA pullback core with 55% / 28% / 17% partial exits, 2.25x ATR stop protection, and 20-second MT5 sync.</p>
+        </div>
+      </div>
+      <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1642790106117-e829e14a795f?auto=format&fit=crop&w=1600&q=80');">
+        <div class="slide-content">
+          <div class="pill"><i class="fa-solid fa-plug"></i> MetaTrader 5 Bridge</div>
+          <h1>Live Tick Ingestion & Safe Fallback</h1>
+          <p>Connects automatically to a running MT5 terminal when logged in and falls back cleanly to simulated M15 ticks when offline.</p>
+        </div>
+      </div>
+      <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=1600&q=80');">
+        <div class="slide-content">
+          <div class="pill"><i class="fa-solid fa-bell"></i> Instant Signal Dispatch</div>
+          <h1>Entry, SL, TP1/TP2/TP3 & Accuracy Alerts</h1>
+          <p>Every refresh pushes verified multi-target setups into both in-app toasts and optional browser notifications.</p>
+        </div>
+      </div>
+      <div class="slider-dots" id="sliderDots"></div>
+    </section>
+
+    <section id="kpis" class="grid-4">
+      <div class="card">
+        <div class="kpi-label"><span>V18-CYBER Win Rate</span><i class="fa-solid fa-trophy" style="color:var(--cyber);"></i></div>
+        <div class="kpi-val mono" id="kpiWr">--%</div>
+        <div class="kpi-sub" id="kpiDelta">vs V17-CYBER</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>Profit Factor</span><i class="fa-solid fa-scale-balanced" style="color:var(--neon);"></i></div>
+        <div class="kpi-val mono" id="kpiPf">--</div>
+        <div class="kpi-sub" id="kpiExp">Expectancy --R</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>Avg Signals / Day</span><i class="fa-solid fa-wave-square" style="color:#34d399;"></i></div>
+        <div class="kpi-val mono" id="kpiSigDay">--</div>
+        <div class="kpi-sub" id="kpiSymCov">29 pairs</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>Net PnL / Max DD</span><i class="fa-solid fa-coins" style="color:var(--amber);"></i></div>
+        <div class="kpi-val mono" id="kpiPnl">$--</div>
+        <div class="kpi-sub" id="kpiDd">Max DD --%</div>
+      </div>
+    </section>
+
+    <section id="mt5" class="card" style="margin-top:18px;">
+      <div class="section-title"><i class="fa-solid fa-plug" style="color:var(--neon);"></i> MT5 Feed Snapshot (Auto-Refresh: 20s)</div>
+      <div class="tick-grid" id="mt5TicksGrid"></div>
+    </section>
+
+    <section id="signals" class="card" style="margin-top:18px;">
+      <div class="section-title"><i class="fa-solid fa-bell" style="color:var(--cyber);"></i> Live Multi-TP Signal Notifications</div>
+      <div class="notif-list" id="notifGrid"></div>
+    </section>
+
+    <section class="card" style="margin-top:18px;">
+      <div class="section-title"><i class="fa-solid fa-sliders" style="color:var(--neon);"></i> Seed Retest Control</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <label for="seedInput">Market Seed:</label>
+        <input id="seedInput" type="number" value="1800" style="width:110px;background:#071326;color:#fff;border:1px solid #1e3a5f;border-radius:8px;padding:8px;" />
+        <button class="btn" onclick="runBacktest()"><i class="fa-solid fa-play"></i> Recalculate 29-Pair Backtest</button>
+      </div>
+    </section>
+
+    <section id="charts" class="grid-2">
+      <div class="card">
+        <div class="section-title"><i class="fa-solid fa-chart-area" style="color:var(--cyber);"></i> V18-CYBER Equity Curve</div>
+        <canvas id="equityChart" height="145"></canvas>
+      </div>
+      <div class="card">
+        <div class="section-title"><i class="fa-solid fa-chart-column" style="color:var(--neon);"></i> Win Rate Comparison (V15 → V18-CYBER)</div>
+        <canvas id="evoChart" height="145"></canvas>
+      </div>
+    </section>
+
+    <section id="ledger" class="card" style="margin-top:18px;">
+      <div class="section-title"><i class="fa-solid fa-table-list" style="color:var(--cyber);"></i> Verified V18-CYBER Trade Ledger</div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Symbol</th><th>Side</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>TP3</th><th>Acc</th><th>Outcome</th><th>PnL</th></tr>
+          </thead>
+          <tbody id="tradesBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+  <script src="/static/js/v18_cyber.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+web: gunicorn app_v18_5018:app --bind 0.0.0.0:$PORT
